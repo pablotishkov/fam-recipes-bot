@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import type { Ingredient, Kbju, Product, Unit } from '../types';
+import type { Ingredient, Product, Unit } from '../types';
 import { UNITS, uid } from '../lib/constants';
 import { AmountInput } from './AmountInput';
 import { fuzzyFilter } from '../lib/search';
+import {
+  emptyProductDraft,
+  ProductSheet,
+  type ProductSheetResult,
+} from './ProductSheet';
 
 interface Props {
   ingredients: Ingredient[];
@@ -12,26 +17,22 @@ interface Props {
   onAddProduct: (product: Omit<Product, 'id'>) => Product;
 }
 
-interface KbjuDraft {
-  calories: string;
-  protein: string;
-  fat: string;
-  carbs: string;
-}
-
-const emptyDraft: KbjuDraft = { calories: '', protein: '', fat: '', carbs: '' };
-
 export function IngredientEditor({ ingredients, products, onChange, onAddProduct }: Props) {
-  // Черновики КБЖУ для продуктов, которых нет в базе (ключ — id ингредиента).
-  const [drafts, setDrafts] = useState<Record<string, KbjuDraft>>({});
   // Интредиент, у которого открыт выпадающий список продуктов.
   const [openId, setOpenId] = useState<string | null>(null);
+  // Ингредиент, для которого открыта шторка «Добавить в базу продуктов».
+  const [sheetId, setSheetId] = useState<string | null>(null);
 
   const openIng = ingredients.find((i) => i.id === openId);
   const suggestions =
     openIng && openIng.productName.trim()
       ? fuzzyFilter(products, openIng.productName, (p) => p.name).slice(0, 6)
       : [];
+
+  const sheetIng = ingredients.find((i) => i.id === sheetId);
+  const sheetDraft = sheetIng
+    ? { ...emptyProductDraft, name: sheetIng.productName }
+    : emptyProductDraft;
 
   function update(id: string, patch: Partial<Ingredient>) {
     onChange(ingredients.map((i) => (i.id === id ? { ...i, ...patch } : i)));
@@ -43,11 +44,7 @@ export function IngredientEditor({ ingredients, products, onChange, onAddProduct
 
   function remove(id: string) {
     onChange(ingredients.filter((i) => i.id !== id));
-    setDrafts((d) => {
-      const next = { ...d };
-      delete next[id];
-      return next;
-    });
+    if (sheetId === id) setSheetId(null);
   }
 
   function onProductName(id: string, name: string) {
@@ -60,22 +57,14 @@ export function IngredientEditor({ ingredients, products, onChange, onAddProduct
     });
   }
 
-  function saveCustomProduct(id: string, name: string) {
-    const draft = drafts[id] ?? emptyDraft;
-    const num = (s: string) => (s.trim() === '' ? 0 : Number(s));
-    const kbju: Kbju = {
-      calories: num(draft.calories),
-      protein: num(draft.protein),
-      fat: num(draft.fat),
-      carbs: num(draft.carbs),
-    };
-    const product = onAddProduct({ name: name.trim(), kbju });
-    update(id, { productId: product.id, productName: product.name });
-    setDrafts((d) => {
-      const next = { ...d };
-      delete next[id];
-      return next;
+  function saveCustomProduct(id: string, result: ProductSheetResult) {
+    const product = onAddProduct({
+      name: result.name,
+      kbju: result.kbju,
+      gramsPerUnit: result.gramsPerUnit,
     });
+    update(id, { productId: product.id, productName: product.name });
+    setSheetId(null);
   }
 
   return (
@@ -161,12 +150,17 @@ export function IngredientEditor({ ingredients, products, onChange, onAddProduct
                 ж {product.kbju.fat} · у {product.kbju.carbs}
               </div>
             ) : ing.productName ? (
-              <CustomProductForm
-                name={ing.productName}
-                draft={drafts[ing.id] ?? emptyDraft}
-                onDraft={(d) => setDrafts((prev) => ({ ...prev, [ing.id]: d }))}
-                onSave={() => saveCustomProduct(ing.id, ing.productName)}
-              />
+              <div style={{ marginTop: 8 }}>
+                <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
+                  «{ing.productName}» нет в базе — укажите КБЖУ и сохраните в базу.
+                </div>
+                <button
+                  className="btn btn-primary btn-block"
+                  onClick={() => setSheetId(ing.id)}
+                >
+                  Добавить в базу продуктов
+                </button>
+              </div>
             ) : null}
           </div>
         );
@@ -175,39 +169,16 @@ export function IngredientEditor({ ingredients, products, onChange, onAddProduct
       <button className="btn btn-block" onClick={add}>
         Добавить ингредиент
       </button>
-    </div>
-  );
-}
 
-function CustomProductForm({
-  name,
-  draft,
-  onDraft,
-  onSave,
-}: {
-  name: string;
-  draft: KbjuDraft;
-  onDraft: (d: KbjuDraft) => void;
-  onSave: () => void;
-}) {
-  return (
-    <div className="card" style={{ marginTop: 8, padding: 10, background: 'var(--surface-2)' }}>
-      <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
-        «{name}» нет в базе — укажите КБЖУ на 100 г и сохраните:
-      </div>
-      <div className="ingredient-row" style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr' }}>
-        <input className="input" placeholder="ккал" inputMode="decimal" value={draft.calories}
-          onChange={(e) => onDraft({ ...draft, calories: e.target.value })} />
-        <input className="input" placeholder="белки" inputMode="decimal" value={draft.protein}
-          onChange={(e) => onDraft({ ...draft, protein: e.target.value })} />
-        <input className="input" placeholder="жиры" inputMode="decimal" value={draft.fat}
-          onChange={(e) => onDraft({ ...draft, fat: e.target.value })} />
-        <input className="input" placeholder="углев." inputMode="decimal" value={draft.carbs}
-          onChange={(e) => onDraft({ ...draft, carbs: e.target.value })} />
-      </div>
-      <button className="btn btn-primary btn-block" style={{ marginTop: 8 }} onClick={onSave}>
-        Сохранить в базу продуктов
-      </button>
+      <ProductSheet
+        open={sheetId != null}
+        title="Новый продукт"
+        submitLabel="Добавить в базу"
+        initialDraft={sheetDraft}
+        onNameChange={(name) => sheetId && update(sheetId, { productName: name })}
+        onSave={(result) => saveCustomProduct(sheetId!, result)}
+        onClose={() => setSheetId(null)}
+      />
     </div>
   );
 }

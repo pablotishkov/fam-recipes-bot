@@ -375,6 +375,16 @@ select {
   animation: spin 0.9s linear infinite;
 }
 
+/* Переиспользуемый спиннер (тот же стиль, что у лоадера авторизации). */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -577,6 +587,11 @@ select {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  transition: opacity 0.2s ease;
+}
+
+.sheet-overlay-closing {
+  opacity: 0;
 }
 
 .sheet {
@@ -588,12 +603,25 @@ select {
   animation: sheet-up 0.2s ease;
 }
 
+.sheet.sheet-closing {
+  animation: sheet-down 0.2s ease forwards;
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
   }
   to {
     transform: translateY(0);
+  }
+}
+
+@keyframes sheet-down {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
   }
 }
 
