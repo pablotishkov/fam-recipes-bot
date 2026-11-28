@@ -77,6 +77,11 @@ function sortProducts(list: Product[]): Product[] {
   return [...list].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
 
+/** Стабильная сортировка рецептов по алфавиту (регистронезависимо). */
+function sortRecipes(list: Recipe[]): Recipe[] {
+  return [...list].sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+}
+
 export function getProducts(): Product[] {
   const custom = (read<Product[]>(PRODUCTS_KEY, [])).map((p) => ({
     ...p,
@@ -119,9 +124,7 @@ export function updateProduct(product: Product, familyId?: string): void {
 /* ---------- Рецепты ---------- */
 
 export function getRecipes(): Recipe[] {
-  return read<Recipe[]>(RECIPES_KEY, [])
-    .map(normalizeRecipe)
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  return sortRecipes(read<Recipe[]>(RECIPES_KEY, []).map(normalizeRecipe));
 }
 
 export function getRecipe(id: string): Recipe | undefined {
@@ -593,10 +596,10 @@ export async function pullFromSupabase(
     .map((c) => ({ id: c.id, name: c.name, createdAt: toMs(c.created_at) }))
     .sort((a, b) => a.createdAt - b.createdAt);
 
-  // Стабильная сортировка: рецепты — по времени обновления (свежие сверху),
-  // продукты — по алфавиту. Порядок из БД произвольный, и без сортировки при
-  // real-time/visibilitychange обновлениях списки видимо «перепрыгивали».
-  recipes.sort((a, b) => b.updatedAt - a.updatedAt);
+  // Стабильная сортировка по алфавиту: и рецепты, и продукты. Порядок из БД
+  // произвольный, и без сортировки при real-time/visibilitychange обновлениях
+  // списки видимо «перепрыгивали».
+  recipes.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
   products.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
   // Защита от потери данных: не затираем непустой локальный кэш пустым
@@ -618,7 +621,7 @@ export async function pullFromSupabase(
       ].join('')} при непустом локальном кэше — локальные данные не затираются. Проверьте запись в БД (RLS/права).`,
     );
     return {
-      recipes: [...localRecipes].sort((a, b) => b.updatedAt - a.updatedAt),
+      recipes: sortRecipes(localRecipes),
       products: getProducts(),
       categories: getCategories(),
     };
