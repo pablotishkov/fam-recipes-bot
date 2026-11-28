@@ -185,5 +185,5 @@ npm run preview
 
 ## Связанные документы
 
-- [README.md](./README.md) — обзор проекта и деплой.
-- [`.env.example`](./.env.example) — образец переменных окружения.
+- [README.md](../README.md) — обзор проекта и деплой.
+- [`.env.example`](../.env.example) — образец переменных окружения.

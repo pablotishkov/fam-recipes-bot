@@ -57,6 +57,9 @@ src/
 supabase/
   migrations/0001_init.sql          # схема БД + RLS
   functions/telegram-auth/          # вход через Telegram (HMAC-проверка)
+docs/
+  TESTING.md                        # сборка, запуск, отладка
+  CAPACITY.md                       # лимиты и ёмкость
 ```
 
 ## Деплой
@@ -69,3 +72,12 @@ supabase/
    (команда `/setmenubutton`). Включите Mini App mode (если требуется) у `/newapp`.
 
 Подробные шаги — в плане проекта (см. README этого раздела при необходимости).
+
+---
+
+## Документация
+
+- [docs/TESTING.md](./docs/TESTING.md) — сборка, запуск и локальная отладка
+  (демо-режим, переключение Supabase, продакшен-сборка, частые проблемы).
+- [docs/CAPACITY.md](./docs/CAPACITY.md) — лимиты Supabase, ёмкость хранилища
+  и трафика, что делать при росте.
