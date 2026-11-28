@@ -78,7 +78,9 @@ export function PhotoField({ value, onChange, label, onUpload }: Props) {
         disabled={uploading}
       >
         <div>
-          <div style={{ fontSize: 26 }}>{uploading ? '⏳' : '📷'}</div>
+          <div style={{ height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {uploading ? <div className="spinner" /> : <div style={{ fontSize: 26 }}>📷</div>}
+          </div>
           <div style={{ fontSize: 13 }}>{uploading ? 'Загрузка…' : label ?? 'Добавить фото'}</div>
         </div>
       </button>

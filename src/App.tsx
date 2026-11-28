@@ -17,7 +17,7 @@ import { RecipeView } from './screens/RecipeView';
 import { ProductsScreen } from './screens/ProductsScreen';
 import { FamilyScreen } from './screens/FamilyScreen';
 import { PersonalizationScreen } from './screens/PersonalizationScreen';
-import { applyAccent, getAccent } from './lib/prefs';
+import { applyAccent, getAccent, getLastAccent } from './lib/prefs';
 
 type View =
   | { name: 'onboarding' }
@@ -106,7 +106,10 @@ export default function App() {
   useEffect(() => {
     initTelegram();
     document.documentElement.setAttribute('data-theme', currentColorScheme());
-    // Применяем персональный акцентный цвет (если задан), сразу после темы.
+    // Применяем последний заданный акцент сразу, чтобы экран входа (лоадер)
+    // был сразу нужного цвета, пока userId ещё неизвестен. После входа или при
+    // наличии сохранённой сессии применяем акцент конкретного пользователя.
+    applyAccent(getLastAccent(), currentColorScheme());
     const u = getUser();
     if (u) applyAccent(getAccent(u.id), currentColorScheme());
 

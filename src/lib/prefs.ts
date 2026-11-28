@@ -15,6 +15,9 @@ export interface AccentPrefs {
 export const DEFAULT_ACCENT: AccentPrefs = { hue: 157, light: 34, sat: 45 };
 
 const PREFS_PREFIX = 'famr:prefs:';
+// Последний заданный пользователем акцент — применяется на экране входа, пока
+// userId ещё неизвестен (до завершения аутентификации).
+const LAST_ACCENT_KEY = 'famr:lastAccent';
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
@@ -24,10 +27,10 @@ function hsl(hue: number, sat: number, light: number): string {
   return `hsl(${Math.round(hue)} ${Math.round(sat)}% ${Math.round(light)}%)`;
 }
 
-/** Акцентные настройки пользователя (или дефолт, если ещё не заданы). */
-export function getAccent(userId: string): AccentPrefs {
+/** Прочитать акцентные настройки по ключу (или дефолт, если не заданы). */
+function readAccent(key: string): AccentPrefs {
   try {
-    const raw = localStorage.getItem(`${PREFS_PREFIX}${userId}`);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const p = JSON.parse(raw) as Partial<AccentPrefs>;
       if (typeof p.hue === 'number' && typeof p.light === 'number') {
@@ -44,10 +47,21 @@ export function getAccent(userId: string): AccentPrefs {
   return { ...DEFAULT_ACCENT };
 }
 
+/** Акцентные настройки пользователя (или дефолт, если ещё не заданы). */
+export function getAccent(userId: string): AccentPrefs {
+  return readAccent(`${PREFS_PREFIX}${userId}`);
+}
+
+/** Последний заданный акцент (для экрана входа до авторизации). */
+export function getLastAccent(): AccentPrefs {
+  return readAccent(LAST_ACCENT_KEY);
+}
+
 /** Сохранить акцентные настройки пользователя. */
 export function saveAccent(userId: string, accent: AccentPrefs): void {
   try {
     localStorage.setItem(`${PREFS_PREFIX}${userId}`, JSON.stringify(accent));
+    localStorage.setItem(LAST_ACCENT_KEY, JSON.stringify(accent));
   } catch {
     // localStorage недоступен — пропускаем.
   }
