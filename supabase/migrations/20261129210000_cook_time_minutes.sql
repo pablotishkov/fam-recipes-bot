@@ -3,20 +3,23 @@
 -- Дата создания/применения: 2026-11-29 21:00
 --
 -- Добавляет колонку cook_time_minutes (целые минуты) к рецептам и
--- расширяет save_recipe параметром p_cook_time_minutes.
+-- расширяет save_recipe параметром p_cook_time_minutes, сохраняя
+-- p_category_id (добавлен миграцией категорий 20261128161328).
+--
 -- Идемпотентна: при повторном применении не ломается.
 -- ============================================================
 
 alter table public.recipes
   add column if not exists cook_time_minutes int;
 
--- Удаляем старый вариант save_recipe без параметра времени приготовления.
--- Иначе после create or replace остаётся перегруженная функция со старым
--- набором аргументов, и revoke/grant по одному имени падают с
--- 42725 "function name is not unique".
-drop function if exists public.save_recipe(uuid, uuid, uuid, text, text, text, timestamptz, timestamptz, jsonb, jsonb);
+-- Удаляем возможные перегрузки save_recipe (со старым набором аргументов),
+-- чтобы осталась ровно одна функция с полным набором параметров.
+-- 1) вариант с p_cook_time_minutes, но БЕЗ p_category_id;
+-- 2) вариант с p_category_id, но БЕЗ p_cook_time_minutes.
+drop function if exists public.save_recipe(uuid, uuid, uuid, text, text, text, int, timestamptz, timestamptz, jsonb, jsonb);
+drop function if exists public.save_recipe(uuid, uuid, uuid, text, text, text, uuid, timestamptz, timestamptz, jsonb, jsonb);
 
--- Расширяем save_recipe новым параметром времени приготовления.
+-- Итоговая функция: и категория, и время приготовления.
 create or replace function public.save_recipe(
   p_id uuid,
   p_family_id uuid,
@@ -24,6 +27,7 @@ create or replace function public.save_recipe(
   p_title text,
   p_description text,
   p_photo_url text,
+  p_category_id uuid,
   p_cook_time_minutes int,
   p_created_at timestamptz,
   p_updated_at timestamptz,
@@ -47,12 +51,13 @@ begin
     raise exception 'Нет доступа к этой семье';
   end if;
 
-  insert into public.recipes (id, title, description, photo_url, cook_time_minutes, family_id, created_by, created_at, updated_at)
-  values (p_id, p_title, p_description, p_photo_url, p_cook_time_minutes, p_family_id, p_created_by, p_created_at, p_updated_at)
+  insert into public.recipes (id, title, description, photo_url, category_id, cook_time_minutes, family_id, created_by, created_at, updated_at)
+  values (p_id, p_title, p_description, p_photo_url, p_category_id, p_cook_time_minutes, p_family_id, p_created_by, p_created_at, p_updated_at)
   on conflict (id) do update
     set title             = excluded.title,
         description       = excluded.description,
         photo_url         = excluded.photo_url,
+        category_id       = excluded.category_id,
         cook_time_minutes = excluded.cook_time_minutes,
         family_id         = excluded.family_id,
         created_by        = excluded.created_by,
@@ -76,5 +81,8 @@ begin
 end;
 $$;
 
-revoke all on function public.save_recipe(uuid, uuid, uuid, text, text, text, int, timestamptz, timestamptz, jsonb, jsonb) from public;
-grant execute on function public.save_recipe(uuid, uuid, uuid, text, text, text, int, timestamptz, timestamptz, jsonb, jsonb) to authenticated;
+revoke all on function public.save_recipe(uuid, uuid, uuid, text, text, text, uuid, int, timestamptz, timestamptz, jsonb, jsonb) from public;
+grant execute on function public.save_recipe(uuid, uuid, uuid, text, text, text, uuid, int, timestamptz, timestamptz, jsonb, jsonb) to authenticated;
+
+-- Обновляем кэш схемы PostgREST, чтобы новый набор аргументов подхватился.
+NOTIFY pgrst, 'reload schema';
