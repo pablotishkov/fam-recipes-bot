@@ -53,9 +53,19 @@ export function IngredientEditor({ ingredients, products, onChange, onAddProduct
 
   // FLIP-анимация перестановки: после изменения порядка сравниваем прошлые и
   // текущие вертикальные позиции карточек и плавно сдвигаем те, что поехали.
+  // Анимируем только при изменении ПОРЯДКА, а не при вводе текста — иначе
+  // окно «прыгает» при наборе.
   const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const prevTops = useRef<Map<string, number>>(new Map());
+  const prevOrder = useRef<string[]>([]);
   useLayoutEffect(() => {
+    const ids = ingredients.map((i) => i.id);
+    const orderChanged =
+      ids.length !== prevOrder.current.length ||
+      ids.some((id, i) => id !== prevOrder.current[i]);
+    prevOrder.current = ids;
+    if (!orderChanged) return;
+
     for (const ing of ingredients) {
       const el = itemRefs.current.get(ing.id);
       const prev = prevTops.current.get(ing.id);
@@ -69,13 +79,6 @@ export function IngredientEditor({ ingredients, products, onChange, onAddProduct
       el.style.transition = 'transform 0.25s ease';
       el.style.transform = 'translateY(0)';
     }
-    // Текущие позиции — база для следующего сравнения.
-    const tops = new Map<string, number>();
-    for (const ing of ingredients) {
-      const el = itemRefs.current.get(ing.id);
-      tops.set(ing.id, el ? el.getBoundingClientRect().top : 0);
-    }
-    prevTops.current = tops;
   }, [ingredients]);
 
   function update(id: string, patch: Partial<Ingredient>) {
@@ -97,6 +100,15 @@ export function IngredientEditor({ ingredients, products, onChange, onAddProduct
     const idx = ingredients.findIndex((i) => i.id === id);
     const target = idx + dir;
     if (idx < 0 || target < 0 || target >= ingredients.length) return;
+    // Захватываем позиции ДО перестановки — база для FLIP-анимации.
+    // Делаем это именно здесь, чтобы база всегда была точной (и для «вверх»,
+    // и для «вниз»), а не зависела от предыдущего рендера.
+    const tops = new Map<string, number>();
+    for (const ing of ingredients) {
+      const el = itemRefs.current.get(ing.id);
+      tops.set(ing.id, el ? el.getBoundingClientRect().top : 0);
+    }
+    prevTops.current = tops;
     const next = [...ingredients];
     [next[idx], next[target]] = [next[target], next[idx]];
     onChange(next);
