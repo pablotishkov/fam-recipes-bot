@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react';
 import type { Ingredient, Recipe, RecipeStep, SessionUser } from '../types';
 import { addProduct, getCategories, getProducts } from '../lib/store';
 import { uid } from '../lib/constants';
-import { sumKbju } from '../lib/nutrition';
+import { formatAmount, sumKbju } from '../lib/nutrition';
 import { uploadRecipePhoto } from '../lib/photos';
-import { IngredientEditor } from '../components/IngredientEditor';
 import { KbjuBar } from '../components/KbjuBar';
 import { PhotoField } from '../components/PhotoField';
 import { StepsEditor } from '../components/StepsEditor';
 import { BackButton } from '../components/BackButton';
 import { CategoryPicker } from '../components/CategoryPicker';
+import { IngredientEditScreen } from './IngredientEditScreen';
 
 interface Props {
   initial?: Recipe;
@@ -30,6 +30,8 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
     initial?.ingredients ?? [],
   );
   const [steps, setSteps] = useState<RecipeStep[]>(initial?.steps ?? []);
+  // Открыт ли отдельный экран редактирования ингредиентов.
+  const [showIngredients, setShowIngredients] = useState(false);
 
   const products = getProducts();
   const categories = getCategories();
@@ -38,6 +40,20 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
     [products],
   );
   const total = useMemo(() => sumKbju(ingredients, productsById), [ingredients, productsById]);
+  // Ингредиенты без пустых строк (для простого списка под заголовком).
+  const visibleIngredients = ingredients.filter((i) => i.productName.trim());
+
+  if (showIngredients) {
+    return (
+      <IngredientEditScreen
+        ingredients={ingredients}
+        products={products}
+        onChange={setIngredients}
+        onAddProduct={(p) => addProduct(p, user.familyId)}
+        onBack={() => setShowIngredients(false)}
+      />
+    );
+  }
 
   function handleSave() {
     if (!title.trim()) return;
@@ -101,14 +117,45 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
       </div>
 
       <div className="section-title">Ингредиенты и КБЖУ</div>
-      <IngredientEditor
-        ingredients={ingredients}
-        products={products}
-        onChange={setIngredients}
-        onAddProduct={(p) => addProduct(p, user.familyId)}
-      />
+      {visibleIngredients.length > 0 ? (
+        <div>
+          {visibleIngredients.map((ing) => (
+            <div
+              key={ing.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '6px 0',
+                borderBottom: '1px solid var(--border)',
+              }}
+            >
+              <span
+                style={{
+                  fontWeight: 500,
+                  flex: 1,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {ing.productName}
+              </span>
+              <span className="muted" style={{ flexShrink: 0 }}>
+                {formatAmount(ing.amount)} {ing.unit}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="muted">Ингредиенты не добавлены.</p>
+      )}
+      <button className="btn btn-block" style={{ marginTop: 10 }} onClick={() => setShowIngredients(true)}>
+        {visibleIngredients.length ? 'Редактировать ингредиенты' : 'Добавить ингредиенты'}
+      </button>
 
-      {ingredients.some((i) => i.productName) && <KbjuBar total={total} />}
+      {visibleIngredients.length > 0 && <KbjuBar total={total} />}
 
       <div className="field" style={{ marginTop: 16 }}>
         <label>Описание</label>
