@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Product } from '../types';
-import { addProduct, getProducts, updateProduct } from '../lib/store';
+import { addProduct, deleteProduct, getProducts, updateProduct } from '../lib/store';
 import { formatKbju } from '../lib/nutrition';
 import { fuzzyFilter } from '../lib/search';
 import { BackButton } from '../components/BackButton';
@@ -75,6 +75,13 @@ export function ProductsScreen({ onBack, familyId }: Props) {
     closeSheet();
   }
 
+  function handleDelete() {
+    if (!editingId) return;
+    if (!window.confirm('Удалить продукт?')) return;
+    deleteProduct(editingId);
+    closeSheet();
+  }
+
   return (
     <div>
       <div className="topbar">
@@ -134,6 +141,7 @@ export function ProductsScreen({ onBack, familyId }: Props) {
         initialDraft={initialDraft}
         onSave={handleSave}
         onClose={closeSheet}
+        onDelete={editingId ? handleDelete : undefined}
       />
     </div>
   );

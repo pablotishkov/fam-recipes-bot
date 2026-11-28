@@ -38,6 +38,8 @@ interface Props {
   onNameChange?: (name: string) => void;
   onSave: (result: ProductSheetResult) => void;
   onClose: () => void;
+  /** Если задан — показывается кнопка «Удалить продукт» (только из базы продуктов). */
+  onDelete?: () => void;
 }
 
 /**
@@ -53,6 +55,7 @@ export function ProductSheet({
   onNameChange,
   onSave,
   onClose,
+  onDelete,
 }: Props) {
   const [draft, setDraft] = useState<ProductDraft>(initialDraft);
 
@@ -171,6 +174,16 @@ export function ProductSheet({
               Отмена
             </button>
           </div>
+
+          {onDelete && (
+            <button
+              className="btn btn-block btn-danger"
+              style={{ marginTop: 10 }}
+              onClick={onDelete}
+            >
+              Удалить продукт
+            </button>
+          )}
         </div>
       </div>
     </div>

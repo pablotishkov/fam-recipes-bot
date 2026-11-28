@@ -121,6 +121,18 @@ export function updateProduct(product: Product, familyId?: string): void {
   }
 }
 
+/** Удаление продукта из кэша и из семейной базы. */
+export function deleteProduct(id: string): void {
+  write(PRODUCTS_KEY, read<Product[]>(PRODUCTS_KEY, []).filter((p) => p.id !== id));
+  if (isSupabaseConfigured) {
+    supabase
+      ?.from('products')
+      .delete()
+      .eq('id', id)
+      .then(() => {}, (e) => console.error('product delete', e));
+  }
+}
+
 /* ---------- Рецепты ---------- */
 
 export function getRecipes(): Recipe[] {
