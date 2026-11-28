@@ -91,6 +91,10 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
       )}
 
       <div className="section-title" style={{ marginTop: 0 }}>Ингредиенты</div>
+      <p className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
+        Измените количество любого ингредиента — остальные пересчитаются
+        пропорционально.
+      </p>
 
       {display.map((ing) => {
         const product = productsById.get(ing.productId);
@@ -138,11 +142,6 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
           Вернуть исходные пропорции
         </button>
       )}
-
-      <p className="muted" style={{ fontSize: 13 }}>
-        Измените количество любого ингредиента — остальные пересчитаются
-        пропорционально.
-      </p>
 
       {recipe.description && (
         <>
