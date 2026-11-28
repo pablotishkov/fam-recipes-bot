@@ -153,7 +153,14 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
 
       {(recipe.steps?.length ?? 0) > 0 && (
         <>
-          <div className="section-title">Приготовление</div>
+          <div className="section-title" style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            Приготовление
+            {recipe.cookTimeMinutes != null && (
+              <span className="muted" style={{ fontSize: 13 }}>
+                🕐 {recipe.cookTimeMinutes} мин
+              </span>
+            )}
+          </div>
           {recipe.steps!.map((step, i) => (
             <div key={step.id} className="card" style={{ marginBottom: 10, padding: 12 }}>
               <div style={{ display: 'flex', gap: 10 }}>

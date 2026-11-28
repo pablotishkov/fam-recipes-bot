@@ -21,6 +21,9 @@ interface Props {
 export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
+  const [cookTime, setCookTime] = useState<string>(
+    initial?.cookTimeMinutes != null ? String(initial.cookTimeMinutes) : '',
+  );
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(initial?.photoUrl);
   const [categoryId, setCategoryId] = useState<string>(initial?.categoryId ?? '');
   const [ingredients, setIngredients] = useState<Ingredient[]>(
@@ -43,6 +46,7 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
       id: initial?.id ?? uid(),
       title: title.trim(),
       description: description.trim(),
+      cookTimeMinutes: cookTime ? Math.max(0, parseInt(cookTime, 10)) : undefined,
       photoUrl,
       categoryId: categoryId || undefined,
       ingredients: ingredients.filter((i) => i.productName.trim()),
@@ -113,6 +117,17 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Кратко о блюде…"
+        />
+      </div>
+
+      <div className="field" style={{ marginTop: 16 }}>
+        <label>Время приготовления (минуты)</label>
+        <input
+          className="input"
+          inputMode="numeric"
+          value={cookTime}
+          onChange={(e) => setCookTime(e.target.value.replace(/\D/g, ''))}
+          placeholder="Например, 40"
         />
       </div>
 
