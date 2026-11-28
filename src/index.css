@@ -258,6 +258,7 @@ select {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
+  margin-top: 10px;
   margin-bottom: 12px;
 }
 
