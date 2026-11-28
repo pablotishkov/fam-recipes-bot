@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Ingredient, Product, Recipe } from '../types';
-import { rescaleIngredients, sumKbju } from '../lib/nutrition';
+import { ingredientGrams, rescaleIngredients, sumKbju } from '../lib/nutrition';
 import { KbjuBar } from '../components/KbjuBar';
 import { AmountInput } from '../components/AmountInput';
 import { BackButton } from '../components/BackButton';
@@ -24,8 +24,29 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
   const base = useMemo<Ingredient[]>(() => recipe.ingredients, [recipe.ingredients]);
   const [display, setDisplay] = useState<Ingredient[]>(base);
   const [isScaled, setIsScaled] = useState(false);
+  // Режим КБЖУ: false — на весь объём блюда, true — на 100 г.
+  const [per100g, setPer100g] = useState(false);
 
   const total = useMemo(() => sumKbju(display, productsById), [display, productsById]);
+
+  // Общий вес блюда в граммах из массы всех ингредиентов.
+  const totalWeight = useMemo(() => {
+    let w = 0;
+    for (const ing of display) w += ingredientGrams(ing, productsById.get(ing.productId));
+    return w;
+  }, [display, productsById]);
+
+  // КБЖУ в текущем режиме: на весь объём или пересчитанное на 100 г.
+  const shownKbju = useMemo(() => {
+    if (!per100g || totalWeight <= 0) return total;
+    const mult = 100 / totalWeight;
+    return {
+      calories: total.calories * mult,
+      protein: total.protein * mult,
+      fat: total.fat * mult,
+      carbs: total.carbs * mult,
+    };
+  }, [per100g, totalWeight, total]);
 
   function changeAmount(id: string, newAmount: number) {
     if (!isFinite(newAmount) || newAmount <= 0) return;
@@ -94,7 +115,23 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
       })}
 
       <div className="section-title">КБЖУ блюда</div>
-      <KbjuBar total={total} />
+      <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+        <button
+          className={`chip${per100g ? '' : ' chip-active'}`}
+          onClick={() => setPer100g(false)}
+        >
+          на {Math.round(totalWeight)}г
+        </button>
+        <button
+          className={`chip${per100g ? ' chip-active' : ''}`}
+          onClick={() => setPer100g(true)}
+          disabled={totalWeight <= 0}
+          style={totalWeight <= 0 ? { opacity: 0.5, cursor: 'default' } : undefined}
+        >
+          на 100г
+        </button>
+      </div>
+      <KbjuBar total={shownKbju} />
 
       {isScaled && (
         <button className="btn btn-sm" onClick={reset}>
