@@ -18,6 +18,10 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+.env.bak
+
+# Nessy CLI
+.nessy/
 
 # Supabase CLI temp files
 supabase/.temp/
