@@ -72,6 +72,11 @@ function normalizeRecipe(r: Recipe): Recipe {
   };
 }
 
+/** Стабильная сортировка продуктов по алфавиту (регистронезависимо). */
+function sortProducts(list: Product[]): Product[] {
+  return [...list].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}
+
 export function getProducts(): Product[] {
   const custom = (read<Product[]>(PRODUCTS_KEY, [])).map((p) => ({
     ...p,
@@ -80,12 +85,12 @@ export function getProducts(): Product[] {
   // В Supabase-режиме продукты семейные — берём только из кэша (он заполняется
   // pull-ом из БД семьи). Не подмешиваем встроенный seed, иначе удалённый из
   // БД стандартный продукт снова появился бы из кода.
-  if (isSupabaseConfigured) return custom;
+  if (isSupabaseConfigured) return sortProducts(custom);
   // Демо-режим (без БД): встроенные продукты + кастомные, кастомные
   // переопределяют встроенные с тем же id.
   const merged = new Map(seedProducts.map((p) => [p.id, p]));
   for (const c of custom) merged.set(c.id, c);
-  return [...merged.values()];
+  return sortProducts([...merged.values()]);
 }
 
 export function addProduct(product: Omit<Product, 'id'>, familyId?: string): Product {
@@ -587,6 +592,12 @@ export async function pullFromSupabase(
   const categories: Category[] = (catRows ?? [])
     .map((c) => ({ id: c.id, name: c.name, createdAt: toMs(c.created_at) }))
     .sort((a, b) => a.createdAt - b.createdAt);
+
+  // Стабильная сортировка: рецепты — по времени обновления (свежие сверху),
+  // продукты — по алфавиту. Порядок из БД произвольный, и без сортировки при
+  // real-time/visibilitychange обновлениях списки видимо «перепрыгивали».
+  recipes.sort((a, b) => b.updatedAt - a.updatedAt);
+  products.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
   // Защита от потери данных: не затираем непустой локальный кэш пустым
   // результатом синхронизации. Сценарий: push по какой-то причине не записался
