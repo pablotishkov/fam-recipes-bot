@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Product, Recipe, SessionUser } from './types';
+import type { FamilyMember, Product, Recipe, SessionUser } from './types';
 import {
   currentColorScheme,
   displayName,
@@ -8,7 +8,7 @@ import {
 } from './lib/telegram';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { authenticateWithTelegram, signOutFromSupabase, type FamilyAction } from './lib/auth';
-import { deleteRecipe, getCategories, getFamily, getProducts, getRecipes, getUser, leaveFamily, pullFromSupabase, pushLegacyToSupabase, saveRecipe, updateFamilyName } from './lib/store';
+import { deleteRecipe, getCategories, getFamily, getFamilyMembers, getProducts, getRecipes, getUser, leaveFamily, pullFromSupabase, pushLegacyToSupabase, saveRecipe, updateFamilyName } from './lib/store';
 import { copyRecipePhotoUrl } from './lib/photos';
 import { uid } from './lib/constants';
 import { Onboarding } from './screens/Onboarding';
@@ -75,6 +75,8 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [recipes, setRecipes] = useState<Recipe[]>(() => getRecipes());
   const [products, setProducts] = useState<Product[]>(() => getProducts());
+  // Участники семьи для экрана «Настройки семьи» (в демо-режиме — только текущий).
+  const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   // Поиск и фильтр категорий на главном экране (закреплены в шапке).
   const [listQuery, setListQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'none' | string>('none');
@@ -228,6 +230,22 @@ export default function App() {
       client.removeChannel(productsChannel);
     };
   }, [user?.familyId]);
+
+  // Участники семьи: подгружаем при каждом открытии экрана «Настройки семьи».
+  // В Supabase-режиме — из profiles по family_id; в демо — только текущий
+  // пользователь (профилей в БД нет).
+  useEffect(() => {
+    if (view.name !== 'family' || !user?.familyId) return;
+    let active = true;
+    if (isSupabaseConfigured) {
+      getFamilyMembers(user.familyId).then((m) => active && setFamilyMembers(m));
+    } else {
+      setFamilyMembers([{ id: user.id, name: user.name }]);
+    }
+    return () => {
+      active = false;
+    };
+  }, [view.name, user?.familyId, user?.id, user?.name]);
 
   const retryAuth = useCallback(() => {
     setAuthState('loading');
@@ -425,6 +443,7 @@ export default function App() {
       return (
         <FamilyScreen
           family={family}
+          members={familyMembers}
           onBack={openList}
           onLeave={handleLeave}
           onRename={handleRename}

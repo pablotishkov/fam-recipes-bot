@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import type { Category, Family } from '../types';
+import type { Category, Family, FamilyMember } from '../types';
 import { addCategory, deleteCategory, getCategories, updateCategory } from '../lib/store';
 import { BackButton } from '../components/BackButton';
 
 interface Props {
   family: Family;
+  /** Участники семьи (имена для отображения чипсами). */
+  members: FamilyMember[];
   onBack: () => void;
   onLeave: () => void;
   /** Переименование семьи (в Supabase-режиме — в БД, иначе — localStorage). */
@@ -13,7 +15,7 @@ interface Props {
   onOpenPersonalization: () => void;
 }
 
-export function FamilyScreen({ family, onBack, onLeave, onRename, onOpenPersonalization }: Props) {
+export function FamilyScreen({ family, members, onBack, onLeave, onRename, onOpenPersonalization }: Props) {
   const [name, setName] = useState(family.name);
   const [saved, setSaved] = useState(false);
   const [cats, setCats] = useState<Category[]>(() => getCategories());
@@ -167,6 +169,26 @@ export function FamilyScreen({ family, onBack, onLeave, onRename, onOpenPersonal
           Все члены семьи видят и редактируют общие рецепты. Приглашайте новых по
           коду выше.
         </p>
+        {members.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            {members.map((m) => (
+              <span
+                key={m.id}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: 999,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-2)',
+                  color: 'var(--text)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                }}
+              >
+                {m.name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="section-title">Персонализация</div>

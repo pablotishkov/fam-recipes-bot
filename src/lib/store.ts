@@ -1,4 +1,4 @@
-import type { Category, Family, Product, Recipe, SessionUser, Unit } from '../types';
+import type { Category, Family, FamilyMember, Product, Recipe, SessionUser, Unit } from '../types';
 import { CATEGORIES_KEY, FAMILIES_KEY, PRODUCTS_KEY, RECIPES_KEY, SYNCED_CATEGORIES_KEY, SYNCED_RECIPES_KEY, USER_KEY, normalizeUnit, uid } from './constants';
 import { seedProducts } from './seed';
 import { isSupabaseConfigured, supabase } from './supabase';
@@ -335,6 +335,26 @@ export function updateFamilyName(familyId: string, name: string): void {
 /** Выход из семьи: сбрасывает текущего пользователя (возврат к онбордингу). */
 export function leaveFamily(): void {
   setUser(null);
+}
+
+/**
+ * Участники семьи (имя для отображения). В Supabase-режиме — из таблицы
+ * profiles по family_id (RLS profiles_read разрешает чтение). В демо-режиме
+ * профилей в БД нет — возвращаем пустой список.
+ */
+export async function getFamilyMembers(familyId: string): Promise<FamilyMember[]> {
+  if (!isSupabaseConfigured || !supabase || !familyId) return [];
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, name')
+    .eq('family_id', familyId);
+  if (error) {
+    console.error('family members', error);
+    return [];
+  }
+  return (data ?? [])
+    .map((r) => ({ id: r.id as string, name: (r.name as string) ?? 'Без имени' }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
 
 /* ================================================================== */

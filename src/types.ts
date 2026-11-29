@@ -95,6 +95,12 @@ export interface Profile {
   familyId?: string;
 }
 
+/** Участник семьи (из profiles: имя для отображения). */
+export interface FamilyMember {
+  id: string;
+  name: string;
+}
+
 /** Текущий пользователь в сессии. */
 export interface SessionUser {
   id: string;
