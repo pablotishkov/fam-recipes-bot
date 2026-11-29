@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Product, Recipe, SessionUser } from './types';
 import {
   currentColorScheme,
@@ -63,6 +63,26 @@ export default function App() {
   // Поиск и фильтр категорий на главном экране (закреплены в шапке).
   const [listQuery, setListQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'none' | string>('none');
+
+  // Скролл окна общий для всех экранов, поэтому позиции «склеиваются».
+  // Сохраняем позицию списка при уходе с него и восстанавливаем при возврате;
+  // любой другой экран всегда открывается с верха.
+  const prevViewRef = useRef(view);
+  const listScrollRef = useRef(0);
+  useLayoutEffect(() => {
+    const prev = prevViewRef.current;
+    // Уходим со списка — сохраняем его позицию (scrollY ещё не изменился).
+    if (prev.name === 'list' && view.name !== 'list') {
+      listScrollRef.current = window.scrollY;
+    }
+    prevViewRef.current = view;
+
+    if (view.name === 'list') {
+      window.scrollTo(0, listScrollRef.current);
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [view]);
 
   // Применяем персональный акцентный цвет пользователя при входе/смене.
   useEffect(() => {
