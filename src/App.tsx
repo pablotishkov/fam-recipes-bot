@@ -164,6 +164,9 @@ export default function App() {
         .then((u) => {
           if (u) {
             setUser(u);
+            // Синхронизируем lastAccent с акцентом вошедшего пользователя —
+            // лоадер входа при следующем открытии будет в его цвете.
+            syncLastAccent(u.id);
             setView(u.familyId ? { name: 'list' } : { name: 'family-setup' });
             loadFamilyData(u);
           }
@@ -258,6 +261,7 @@ export default function App() {
       .then((u) => {
         if (u) {
           setUser(u);
+          syncLastAccent(u.id);
           setView(u.familyId ? { name: 'list' } : { name: 'family-setup' });
           loadFamilyData(u);
         }
@@ -275,6 +279,7 @@ export default function App() {
       const u = await authenticateWithTelegram(action);
       if (u) {
         setUser(u);
+        syncLastAccent(u.id);
         setView(u.familyId ? { name: 'list' } : { name: 'family-setup' });
         loadFamilyData(u);
       }
