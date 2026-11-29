@@ -19,7 +19,7 @@ import { RecipeView } from './screens/RecipeView';
 import { ProductsScreen } from './screens/ProductsScreen';
 import { FamilyScreen } from './screens/FamilyScreen';
 import { PersonalizationScreen } from './screens/PersonalizationScreen';
-import { applyAccent, getAccent, getLastAccent } from './lib/prefs';
+import { applyAccent, getAccent, getLastAccent, syncLastAccent } from './lib/prefs';
 
 type View =
   | { name: 'onboarding' }
@@ -147,11 +147,15 @@ export default function App() {
     initTelegram();
     document.documentElement.setAttribute('data-theme', currentColorScheme());
     // Применяем последний заданный акцент сразу, чтобы экран входа (лоадер)
-    // был сразу нужного цвета, пока userId ещё неизвестен. После входа или при
-    // наличии сохранённой сессии применяем акцент конкретного пользователя.
+    // был сразу нужного цвета, пока userId ещё неизвестен. Если есть
+    // закэшированный пользователь — синхронизируем lastAccent с его акцентом
+    // и применяем именно его цвет (лоадер входа = цвет этого пользователя).
     applyAccent(getLastAccent(), currentColorScheme());
     const u = getUser();
-    if (u) applyAccent(getAccent(u.id), currentColorScheme());
+    if (u) {
+      syncLastAccent(u.id);
+      applyAccent(getAccent(u.id), currentColorScheme());
+    }
 
     // В Supabase-режиме входим через Telegram при старте.
     if (isSupabaseConfigured) {

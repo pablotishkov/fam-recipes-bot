@@ -93,6 +93,22 @@ export function saveAccent(userId: string, accent: AccentPrefs): void {
   }
 }
 
+/**
+ * Синхронизировать lastAccent с акцентом указанного пользователя.
+ *
+ * Нужно, чтобы лоадер экрана входа окрашивался в цвет именно этого
+ * пользователя. lastAccent мог не заполниться на устройстве (например, если
+ * акцент был задан до появления этой логики или на другом устройстве) — при
+ * старте с закэшированным пользователем мы его дозаполняем.
+ */
+export function syncLastAccent(userId: string): void {
+  try {
+    localStorage.setItem(LAST_ACCENT_KEY, JSON.stringify(getAccent(userId)));
+  } catch {
+    // localStorage недоступен — пропускаем.
+  }
+}
+
 /** Применить акцент на CSS-переменные (--primary / --primary-2) с учётом темы. */
 export function applyAccent(accent: AccentPrefs, scheme: 'light' | 'dark'): void {
   const el = document.documentElement;
