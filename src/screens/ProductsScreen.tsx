@@ -84,20 +84,22 @@ export function ProductsScreen({ onBack, familyId }: Props) {
 
   return (
     <div>
-      <div className="topbar">
-        <BackButton onClick={onBack} />
-        <h1 style={{ fontSize: 17 }}>База продуктов</h1>
-        <button className="btn btn-icon btn-primary" onClick={openAdd}>
-          +
-        </button>
-      </div>
+      <div style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--bg)' }}>
+        <div className="topbar" style={{ position: 'static' }}>
+          <BackButton onClick={onBack} />
+          <h1 style={{ fontSize: 17 }}>База продуктов</h1>
+          <button className="btn btn-icon btn-primary" onClick={openAdd}>
+            +
+          </button>
+        </div>
 
-      <input
-        className="search"
-        placeholder="Поиск продукта…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+        <input
+          className="search"
+          placeholder="Поиск продукта…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
 
       {filtered.map((p) => (
         <div key={p.id}>

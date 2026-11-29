@@ -8,7 +8,7 @@ import {
 } from './lib/telegram';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { authenticateWithTelegram, signOutFromSupabase, type FamilyAction } from './lib/auth';
-import { deleteRecipe, getFamily, getProducts, getRecipes, getUser, leaveFamily, pullFromSupabase, pushLegacyToSupabase, saveRecipe, updateFamilyName } from './lib/store';
+import { deleteRecipe, getCategories, getFamily, getProducts, getRecipes, getUser, leaveFamily, pullFromSupabase, pushLegacyToSupabase, saveRecipe, updateFamilyName } from './lib/store';
 import { Onboarding } from './screens/Onboarding';
 import { FamilySetup } from './screens/FamilySetup';
 import { ListScreen } from './screens/ListScreen';
@@ -60,6 +60,9 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [recipes, setRecipes] = useState<Recipe[]>(() => getRecipes());
   const [products, setProducts] = useState<Product[]>(() => getProducts());
+  // Поиск и фильтр категорий на главном экране (закреплены в шапке).
+  const [listQuery, setListQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'none' | string>('none');
 
   // Применяем персональный акцентный цвет пользователя при входе/смене.
   useEffect(() => {
@@ -375,7 +378,16 @@ export default function App() {
   if (view.name === 'view') {
     const recipe = recipes.find((r) => r.id === view.recipeId);
     if (!recipe) {
-      return <ListScreen recipes={[]} onOpen={() => {}} onAdd={() => {}} onManageProducts={() => {}} />;
+      return (
+        <ListScreen
+          recipes={[]}
+          query=""
+          categoryFilter="none"
+          onOpen={() => {}}
+          onAdd={() => {}}
+          onManageProducts={() => {}}
+        />
+      );
     }
     return (
       <RecipeView
@@ -388,23 +400,66 @@ export default function App() {
     );
   }
 
+  const categories = getCategories();
   return (
     <div className="app">
-      <div className="topbar">
-        <h1>Рецепты</h1>
-        <button
-          className="btn btn-sm"
-          onClick={() => setView({ name: 'family' })}
-          title="Настройки семьи"
-        >
-          {family ? `Семья ${family.name}` : 'Семья'}
-        </button>
+      {/* Единый sticky-блок: топбар + поиск + чипсы держатся вместе, без люфта. */}
+      <div style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--bg)' }}>
+        <div className="topbar" style={{ position: 'static' }}>
+          <h1>Рецепты</h1>
+          <button
+            className="btn btn-sm"
+            onClick={() => setView({ name: 'family' })}
+            title="Настройки семьи"
+          >
+            {family ? `Семья ${family.name}` : 'Семья'}
+          </button>
+        </div>
+        <input
+          className="search"
+          placeholder="Поиск по названию…"
+          value={listQuery}
+          onChange={(e) => setListQuery(e.target.value)}
+        />
+        {categories.length > 0 && (
+          <div className="chips">
+            <button
+              className={`chip${categoryFilter === 'none' ? ' chip-active' : ''}`}
+              onClick={() => setCategoryFilter('none')}
+            >
+              Общие
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                className={`chip${categoryFilter === c.id ? ' chip-active' : ''}`}
+                onClick={() => setCategoryFilter(c.id)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <ListScreen
         recipes={recipes}
-        onOpen={(r) => setView({ name: 'view', recipeId: r.id })}
-        onAdd={() => setView({ name: 'form' })}
-        onManageProducts={() => setView({ name: 'products' })}
+        query={listQuery}
+        categoryFilter={categoryFilter}
+        onOpen={(r) => {
+          setListQuery('');
+          setCategoryFilter('none');
+          setView({ name: 'view', recipeId: r.id });
+        }}
+        onAdd={() => {
+          setListQuery('');
+          setCategoryFilter('none');
+          setView({ name: 'form' });
+        }}
+        onManageProducts={() => {
+          setListQuery('');
+          setCategoryFilter('none');
+          setView({ name: 'products' });
+        }}
       />
     </div>
   );

@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Recipe } from '../types';
 import { RecipeCard } from '../components/RecipeCard';
 import { fuzzyFilter } from '../lib/search';
-import { getCategories } from '../lib/store';
 
 interface Props {
   recipes: Recipe[];
+  query: string;
+  categoryFilter: CategoryFilter;
   onOpen: (recipe: Recipe) => void;
   onAdd: () => void;
   onManageProducts: () => void;
@@ -14,13 +15,14 @@ interface Props {
 /** 'all' — все рецепты, 'none' — «Общие» (без категории), иначе id категории. */
 type CategoryFilter = 'all' | 'none' | string;
 
-export function ListScreen({ recipes, onOpen, onAdd, onManageProducts }: Props) {
-  const [query, setQuery] = useState('');
-  // По умолчанию выбрана «Общие» (рецепты без категории). Ненажатого
-  // состояния нет — фильтр всегда по одной из категорий.
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('none');
-  const categories = getCategories();
-
+export function ListScreen({
+  recipes,
+  query,
+  categoryFilter,
+  onOpen,
+  onAdd,
+  onManageProducts,
+}: Props) {
   const filtered = useMemo(() => {
     let list = fuzzyFilter(recipes, query, (r) => r.title);
     if (categoryFilter === 'none') list = list.filter((r) => !r.categoryId);
@@ -30,33 +32,6 @@ export function ListScreen({ recipes, onOpen, onAdd, onManageProducts }: Props) 
 
   return (
     <div>
-      <input
-        className="search"
-        placeholder="Поиск по названию…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-
-      {categories.length > 0 && (
-        <div className="chips">
-          <button
-            className={`chip${categoryFilter === 'none' ? ' chip-active' : ''}`}
-            onClick={() => setCategoryFilter('none')}
-          >
-            Общие
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              className={`chip${categoryFilter === c.id ? ' chip-active' : ''}`}
-              onClick={() => setCategoryFilter(c.id)}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
-      )}
-
       {filtered.length === 0 ? (
         <div className="empty">
           {recipes.length === 0
