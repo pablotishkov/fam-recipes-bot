@@ -23,7 +23,7 @@ type View =
   | { name: 'onboarding' }
   | { name: 'family-setup' }
   | { name: 'list' }
-  | { name: 'form'; recipeId?: string }
+  | { name: 'form'; recipeId?: string; from?: 'list' | 'view' }
   | { name: 'view'; recipeId: string }
   | { name: 'products' }
   | { name: 'family' }
@@ -390,7 +390,11 @@ export default function App() {
         initial={initial}
         user={user}
         onSave={handleSave}
-        onCancel={openList}
+        onCancel={
+          view.from === 'view' && view.recipeId
+            ? () => setView({ name: 'view', recipeId: view.recipeId! })
+            : openList
+        }
       />
     );
   }
@@ -413,7 +417,7 @@ export default function App() {
       <RecipeView
         recipe={recipe}
         products={products}
-        onEdit={() => setView({ name: 'form', recipeId: recipe.id })}
+        onEdit={() => setView({ name: 'form', recipeId: recipe.id, from: 'view' })}
         onDelete={() => handleDelete(recipe.id)}
         onBack={openList}
       />
@@ -466,14 +470,14 @@ export default function App() {
         query={listQuery}
         categoryFilter={categoryFilter}
         onOpen={(r) => {
-          setListQuery('');
-          setCategoryFilter('none');
+          // Не сбрасываем поиск и фильтр категории — возврат со страницы рецепта
+          // должен попадать на ту же чипсу и тот же поиск, где были.
           setView({ name: 'view', recipeId: r.id });
         }}
         onAdd={() => {
           setListQuery('');
           setCategoryFilter('none');
-          setView({ name: 'form' });
+          setView({ name: 'form', from: 'list' });
         }}
         onManageProducts={() => {
           setListQuery('');
