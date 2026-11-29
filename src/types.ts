@@ -66,6 +66,8 @@ export interface Recipe {
   description: string;
   /** Время приготовления в минутах (целое неотрицательное). */
   cookTimeMinutes?: number;
+  /** Количество порций (целое положительное). undefined = не задано. */
+  servings?: number;
   photoUrl?: string;
   ingredients: Ingredient[];
   steps?: RecipeStep[];

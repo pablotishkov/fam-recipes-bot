@@ -24,8 +24,15 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
   const base = useMemo<Ingredient[]>(() => recipe.ingredients, [recipe.ingredients]);
   const [display, setDisplay] = useState<Ingredient[]>(base);
   const [isScaled, setIsScaled] = useState(false);
-  // Режим КБЖУ: false — на весь объём блюда, true — на 100 г.
-  const [per100g, setPer100g] = useState(false);
+  // Режим КБЖУ: 'total' — весь объём блюда, 'per100' — на 100 г,
+  // 'perServing' — на одну порцию.
+  const [kbjuMode, setKbjuMode] = useState<'total' | 'per100' | 'perServing'>('total');
+
+  // Исходное количество порций (как сохранено). undefined = не задано.
+  const baseServings = recipe.servings && recipe.servings > 0 ? recipe.servings : undefined;
+  // Текущее количество порций и строка ввода (порции редактируются на месте).
+  const [servings, setServings] = useState<number | undefined>(baseServings);
+  const [servingsStr, setServingsStr] = useState(baseServings ? String(baseServings) : '');
 
   // Заголовок рецепта: крупный под хэдером, а при скролле под хэдер проявляется
   // маленький заголовок в самом хэдере (с фейдом).
@@ -64,17 +71,33 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
     return w;
   }, [display, productsById]);
 
-  // КБЖУ в текущем режиме: на весь объём или пересчитанное на 100 г.
+  // Вес одной порции в граммах (общий вес ÷ количество порций).
+  const servingGrams =
+    servings && totalWeight > 0 ? Math.round(totalWeight / servings) : 0;
+
+  // КБЖУ в текущем режиме: на весь объём, на 100 г или на одну порцию.
   const shownKbju = useMemo(() => {
-    if (!per100g || totalWeight <= 0) return total;
-    const mult = 100 / totalWeight;
-    return {
-      calories: total.calories * mult,
-      protein: total.protein * mult,
-      fat: total.fat * mult,
-      carbs: total.carbs * mult,
-    };
-  }, [per100g, totalWeight, total]);
+    if (kbjuMode === 'per100' && totalWeight > 0) {
+      const mult = 100 / totalWeight;
+      return {
+        calories: total.calories * mult,
+        protein: total.protein * mult,
+        fat: total.fat * mult,
+        carbs: total.carbs * mult,
+      };
+    }
+    if (kbjuMode === 'perServing' && servings) {
+      // КБЖУ одной порции = КБЖУ всего блюда ÷ число порций.
+      const mult = 1 / servings;
+      return {
+        calories: total.calories * mult,
+        protein: total.protein * mult,
+        fat: total.fat * mult,
+        carbs: total.carbs * mult,
+      };
+    }
+    return total;
+  }, [kbjuMode, totalWeight, total, servings]);
 
   function changeAmount(id: string, newAmount: number) {
     if (!isFinite(newAmount) || newAmount <= 0) return;
@@ -83,9 +106,23 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
     setIsScaled(Math.abs(factor - 1) > 0.0001);
   }
 
+  // Изменение количества порций: пересчитываем граммовки пропорционально от
+  // исходного рецепта (base на baseServings порций).
+  function changeServings(next: number) {
+    if (!baseServings || !isFinite(next) || next <= 0) return;
+    const factor = next / baseServings;
+    setDisplay(
+      base.map((i) => ({ ...i, amount: Math.round(i.amount * factor * 100) / 100 })),
+    );
+    setIsScaled(Math.abs(factor - 1) > 0.0001);
+    setServings(next);
+  }
+
   function reset() {
     setDisplay(base);
     setIsScaled(false);
+    setServings(baseServings);
+    setServingsStr(baseServings ? String(baseServings) : '');
   }
 
   return (
@@ -148,6 +185,30 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
       )}
 
       <div className="section-title" style={{ marginTop: 0 }}>Ингредиенты</div>
+      {baseServings != null && (
+        <div
+          style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}
+        >
+          <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>
+            Количество порций
+          </span>
+          <input
+            className="input"
+            inputMode="numeric"
+            value={servingsStr}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, '');
+              setServingsStr(v);
+              if (v) changeServings(Math.max(1, parseInt(v, 10)));
+            }}
+            style={{ width: 84, textAlign: 'center' }}
+            title="Измените количество порций — граммовки пересчитаются"
+          />
+          {/* Правый запас под колонку единиц, чтобы поле ввода стояло на том же
+              уровне, что и поля ввода ингредиентов. */}
+          <span style={{ width: 60, flexShrink: 0 }} />
+        </div>
+      )}
       <p className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
         Измените количество любого ингредиента — остальные пересчитаются
         пропорционально.
@@ -178,19 +239,29 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
       <div className="section-title">КБЖУ блюда</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <button
-          className={`chip${per100g ? '' : ' chip-active'}`}
-          onClick={() => setPer100g(false)}
+          className={`chip${kbjuMode === 'total' ? ' chip-active' : ''}`}
+          onClick={() => setKbjuMode('total')}
         >
           на {Math.round(totalWeight)}г
         </button>
         <button
-          className={`chip${per100g ? ' chip-active' : ''}`}
-          onClick={() => setPer100g(true)}
+          className={`chip${kbjuMode === 'per100' ? ' chip-active' : ''}`}
+          onClick={() => setKbjuMode('per100')}
           disabled={totalWeight <= 0}
           style={totalWeight <= 0 ? { opacity: 0.5, cursor: 'default' } : undefined}
         >
           на 100г
         </button>
+        {servings && (
+          <button
+            className={`chip${kbjuMode === 'perServing' ? ' chip-active' : ''}`}
+            onClick={() => setKbjuMode('perServing')}
+            disabled={totalWeight <= 0}
+            style={totalWeight <= 0 ? { opacity: 0.5, cursor: 'default' } : undefined}
+          >
+            на {servingGrams}г (1 порция)
+          </button>
+        )}
       </div>
       <KbjuBar total={shownKbju} />
 
