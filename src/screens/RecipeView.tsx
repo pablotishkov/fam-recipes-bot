@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Ingredient, Product, Recipe } from '../types';
 import { ingredientGrams, rescaleIngredients, sumKbju } from '../lib/nutrition';
 import { KbjuBar } from '../components/KbjuBar';
@@ -26,6 +26,25 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
   const [isScaled, setIsScaled] = useState(false);
   // Режим КБЖУ: false — на весь объём блюда, true — на 100 г.
   const [per100g, setPer100g] = useState(false);
+
+  // Заголовок рецепта: крупный под хэдером, а при скролле под хэдер проявляется
+  // маленький заголовок в самом хэдере (с фейдом).
+  const headerRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [showHeaderTitle, setShowHeaderTitle] = useState(false);
+  useEffect(() => {
+    const onScroll = () => {
+      const header = headerRef.current;
+      const title = titleRef.current;
+      if (!header || !title) return;
+      // Крупный тайтл «ушёл» под хэдер, когда его нижняя граница выше нижней
+      // границы хэдера.
+      setShowHeaderTitle(title.getBoundingClientRect().bottom <= header.getBoundingClientRect().bottom);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const total = useMemo(() => sumKbju(display, productsById), [display, productsById]);
 
@@ -62,8 +81,28 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
 
   return (
     <div>
-      <div className="topbar">
+      <div className="topbar" ref={headerRef}>
         <BackButton onClick={onBack} />
+        <h1
+          style={{
+            position: 'absolute',
+            left: 48,
+            right: 96,
+            margin: 0,
+            fontSize: 17,
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            // Плавное появление/исчезновение при скролле.
+            opacity: showHeaderTitle ? 1 : 0,
+            transition: 'opacity 0.25s ease',
+            pointerEvents: 'none',
+            WebkitMaskImage: 'linear-gradient(to right, black 60%, transparent 100%)',
+            maskImage: 'linear-gradient(to right, black 60%, transparent 100%)',
+          }}
+        >
+          {recipe.title}
+        </h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-sm" onClick={onEdit}>
             ✏️
@@ -74,7 +113,9 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
         </div>
       </div>
 
-      <h1 style={{ fontSize: 22 }}>{recipe.title}</h1>
+      <h1 ref={titleRef} style={{ fontSize: 22 }}>
+        {recipe.title}
+      </h1>
 
       {category && (
         <span className="chip view-category" title={`Категория: ${category.name}`}>
