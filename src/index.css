@@ -370,17 +370,19 @@ select {
 .auth-loading-spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid var(--border);
+  border: 3px solid var(--primary-2);
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }
 
-/* Переиспользуемый спиннер (тот же стиль, что у лоадера авторизации). */
+/* Переиспользуемый спиннер (тот же стиль, что у лоадера авторизации).
+   Кольцо целиком в акцентном цвете (--primary-2), верхняя дуга — ярче (--primary):
+   лоадер всегда окрашен в цвет персонализации. */
 .spinner {
   width: 20px;
   height: 20px;
-  border: 3px solid var(--border);
+  border: 3px solid var(--primary-2);
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;

@@ -27,6 +27,32 @@ function hsl(hue: number, sat: number, light: number): string {
   return `hsl(${Math.round(hue)} ${Math.round(sat)}% ${Math.round(light)}%)`;
 }
 
+/** HSL → HEX (#RRGGBB). s, l в диапазоне 0–100, h 0–360. */
+export function hslToHex(hue: number, sat: number, light: number): string {
+  const s = sat / 100;
+  const l = light / 100;
+  const k = (n: number) => (n + hue / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
+  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`.toUpperCase();
+}
+
+/** Расчёт значений акцента (насыщенность и светлота) для заданной темы. */
+function computeAccent(accent: AccentPrefs, scheme: 'light' | 'dark') {
+  // В тёмной теме фон темнее, поэтому тот же цвет делаем светлее.
+  const sat = accent.sat + (scheme === 'dark' ? 5 : 0);
+  const base = scheme === 'dark' ? clamp(accent.light + 16, 15, 90) : clamp(accent.light, 15, 90);
+  const secondary = clamp(base - 9, 12, 85);
+  return { sat, base, secondary };
+}
+
+/** HEX итогового акцентного цвета (--primary) при заданных настройках и теме. */
+export function accentPrimaryHex(accent: AccentPrefs, scheme: 'light' | 'dark'): string {
+  const { sat, base } = computeAccent(accent, scheme);
+  return hslToHex(accent.hue, sat, base);
+}
+
 /** Прочитать акцентные настройки по ключу (или дефолт, если не заданы). */
 function readAccent(key: string): AccentPrefs {
   try {
@@ -70,10 +96,7 @@ export function saveAccent(userId: string, accent: AccentPrefs): void {
 /** Применить акцент на CSS-переменные (--primary / --primary-2) с учётом темы. */
 export function applyAccent(accent: AccentPrefs, scheme: 'light' | 'dark'): void {
   const el = document.documentElement;
-  // В тёмной теме фон темнее, поэтому тот же цвет делаем светлее.
-  const sat = accent.sat + (scheme === 'dark' ? 5 : 0);
-  const base = scheme === 'dark' ? clamp(accent.light + 16, 15, 90) : clamp(accent.light, 15, 90);
-  const secondary = clamp(base - 9, 12, 85);
+  const { sat, base, secondary } = computeAccent(accent, scheme);
   el.style.setProperty('--primary', hsl(accent.hue, sat, base));
   el.style.setProperty('--primary-2', hsl(accent.hue, sat, secondary));
 }
