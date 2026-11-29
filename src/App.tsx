@@ -9,6 +9,8 @@ import {
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { authenticateWithTelegram, signOutFromSupabase, type FamilyAction } from './lib/auth';
 import { deleteRecipe, getCategories, getFamily, getProducts, getRecipes, getUser, leaveFamily, pullFromSupabase, pushLegacyToSupabase, saveRecipe, updateFamilyName } from './lib/store';
+import { copyRecipePhotoUrl } from './lib/photos';
+import { uid } from './lib/constants';
 import { Onboarding } from './screens/Onboarding';
 import { FamilySetup } from './screens/FamilySetup';
 import { ListScreen } from './screens/ListScreen';
@@ -49,6 +51,19 @@ function AuthError({ message, onRetry }: { message: string; onRetry: () => void 
       </button>
     </div>
   );
+}
+
+/**
+ * Уникальное название копии рецепта: «… (копия)», при совпадении — «… (копия 2)»,
+ * «… (копия 3)» и т.д., пока не встретится свободное.
+ */
+function uniqueCopyTitle(sourceTitle: string, recipes: Recipe[]): string {
+  const titles = new Set(recipes.map((r) => r.title));
+  const base = `${sourceTitle} (копия)`;
+  if (!titles.has(base)) return base;
+  let n = 2;
+  while (titles.has(`${sourceTitle} (копия ${n})`)) n++;
+  return `${sourceTitle} (копия ${n})`;
 }
 
 export default function App() {
@@ -303,6 +318,47 @@ export default function App() {
     [openList],
   );
 
+  // Дублирование рецепта: полная копия с новым id. Фото (и фото шагов) в
+  // облачном режиме копируются в собственные файлы, чтобы копия была
+  // независима от оригинала. Созданная копия сразу попадает в список.
+  const handleDuplicate = useCallback(
+    async (source: Recipe) => {
+      const now = Date.now();
+      let photoUrl = source.photoUrl;
+      let steps = (source.steps ?? []).map((s) => ({ ...s, id: uid() }));
+      if (isSupabaseConfigured && user?.familyId) {
+        try {
+          photoUrl = await copyRecipePhotoUrl(source.photoUrl, user.familyId);
+          for (const s of steps) {
+            s.photoUrl = await copyRecipePhotoUrl(s.photoUrl, user.familyId);
+          }
+        } catch (e) {
+          console.error('copy recipe photos', e);
+          // Копия создаётся даже если фото не скопировалось — без фото.
+          photoUrl = undefined;
+          steps = steps.map((s) => ({ ...s, photoUrl: undefined }));
+          window.alert('Не удалось скопировать фото, копия создана без него.');
+        }
+      }
+      const copy: Recipe = {
+        ...source,
+        id: uid(),
+        title: uniqueCopyTitle(source.title, recipes),
+        photoUrl,
+        steps,
+        ingredients: source.ingredients.map((i) => ({ ...i, id: uid() })),
+        createdAt: now,
+        updatedAt: now,
+        createdBy: user?.id ?? source.createdBy,
+      };
+      saveRecipe(copy);
+      // Перечитываем отсортированный по алфавиту кэш, чтобы копия встала
+      // сразу под оригиналом, а не наверх списка (fuzzyFilter не сортирует).
+      setRecipes(getRecipes());
+    },
+    [recipes, user],
+  );
+
   const handleLeave = useCallback(() => {
     if (isSupabaseConfigured) {
       // В Supabase-режиме отвязываем профиль от семьи (RLS позволяет менять свой),
@@ -408,6 +464,7 @@ export default function App() {
           query=""
           categoryFilter="none"
           onOpen={() => {}}
+          onLongPress={() => {}}
           onAdd={() => {}}
           onManageProducts={() => {}}
         />
@@ -473,6 +530,12 @@ export default function App() {
           // Не сбрасываем поиск и фильтр категории — возврат со страницы рецепта
           // должен попадать на ту же чипсу и тот же поиск, где были.
           setView({ name: 'view', recipeId: r.id });
+        }}
+        onLongPress={(r) => {
+          // Нативное подтверждение, как при удалении рецепта.
+          if (window.confirm(`Дублировать рецепт «${r.title}»?`)) {
+            handleDuplicate(r);
+          }
         }}
         onAdd={() => {
           setListQuery('');

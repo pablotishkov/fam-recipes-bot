@@ -107,3 +107,28 @@ export async function deleteRecipePhotos(urls: Array<string | undefined>): Promi
   const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Копирует фото в новый файл в Storage, чтобы у копии рецепта было своё фото
+ * и удаление одного рецепта не сломало картинку другого.
+ * - Наше фото из bucket: скачиваем и загружаем под новым путём.
+ * - base64/dataURL и чужие URL: возвращаем как есть (копия уже независима).
+ * - Возвращает undefined для пустого входа.
+ */
+export async function copyRecipePhotoUrl(
+  url: string | undefined,
+  familyId: string,
+): Promise<string | undefined> {
+  if (!url || !isSupabaseConfigured || !supabase || !familyId) return url;
+  const path = pathFromPublicUrl(url);
+  if (!path) return url;
+  const { data, error } = await supabase.storage.from(PHOTO_BUCKET).download(path);
+  if (error || !data) throw new Error(error?.message ?? 'Не удалось прочитать фото');
+  const newPath = `${familyId}/${uid()}.jpg`;
+  const { error: upErr } = await supabase.storage
+    .from(PHOTO_BUCKET)
+    .upload(newPath, data, { contentType: 'image/jpeg', upsert: false });
+  if (upErr) throw new Error(upErr.message);
+  const { data: pub } = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(newPath);
+  return pub.publicUrl;
+}

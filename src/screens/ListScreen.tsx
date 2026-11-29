@@ -8,6 +8,8 @@ interface Props {
   query: string;
   categoryFilter: CategoryFilter;
   onOpen: (recipe: Recipe) => void;
+  /** Длительное нажатие на карточку рецепта. */
+  onLongPress: (recipe: Recipe) => void;
   onAdd: () => void;
   onManageProducts: () => void;
 }
@@ -20,6 +22,7 @@ export function ListScreen({
   query,
   categoryFilter,
   onOpen,
+  onLongPress,
   onAdd,
   onManageProducts,
 }: Props) {
@@ -39,7 +42,14 @@ export function ListScreen({
             : 'Ничего не найдено по запросу.'}
         </div>
       ) : (
-        filtered.map((r) => <RecipeCard key={r.id} recipe={r} onClick={() => onOpen(r)} />)
+        filtered.map((r) => (
+          <RecipeCard
+            key={r.id}
+            recipe={r}
+            onClick={() => onOpen(r)}
+            onLongPress={() => onLongPress(r)}
+          />
+        ))
       )}
 
       <button className="fab" onClick={onAdd} aria-label="Добавить рецепт">
