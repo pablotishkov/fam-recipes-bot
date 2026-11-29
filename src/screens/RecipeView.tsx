@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Ingredient, Product, Recipe } from '../types';
 import { ingredientGrams, rescaleIngredients, sumKbju } from '../lib/nutrition';
 import { KbjuBar } from '../components/KbjuBar';
@@ -31,7 +31,16 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
   // маленький заголовок в самом хэдере (с фейдом).
   const headerRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const smallTitleRef = useRef<HTMLHeadingElement>(null);
   const [showHeaderTitle, setShowHeaderTitle] = useState(false);
+  // Фейд применяем только когда название реально вылезает за отведённую ширину
+  // (перекрывает область кнопок). Короткие названия видны целиком, без маски.
+  const [needsFade, setNeedsFade] = useState(false);
+  useLayoutEffect(() => {
+    const el = smallTitleRef.current;
+    if (!el) return;
+    setNeedsFade(el.scrollWidth > el.clientWidth + 1);
+  }, [recipe.title]);
   useEffect(() => {
     const onScroll = () => {
       const header = headerRef.current;
@@ -84,6 +93,7 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
       <div className="topbar" ref={headerRef}>
         <BackButton onClick={onBack} />
         <h1
+          ref={smallTitleRef}
           style={{
             position: 'absolute',
             left: 48,
@@ -97,8 +107,14 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
             opacity: showHeaderTitle ? 1 : 0,
             transition: 'opacity 0.25s ease',
             pointerEvents: 'none',
-            WebkitMaskImage: 'linear-gradient(to right, black 60%, transparent 100%)',
-            maskImage: 'linear-gradient(to right, black 60%, transparent 100%)',
+            // Фейд справа только если название длинное и перекрывает кнопки;
+            // короткое название видно целиком, без маски.
+            WebkitMaskImage: needsFade
+              ? 'linear-gradient(to right, black 60%, transparent 100%)'
+              : 'none',
+            maskImage: needsFade
+              ? 'linear-gradient(to right, black 60%, transparent 100%)'
+              : 'none',
           }}
         >
           {recipe.title}
