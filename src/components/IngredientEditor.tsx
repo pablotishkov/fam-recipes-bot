@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Ingredient, Product, Unit } from '../types';
-import { UNITS, uid } from '../lib/constants';
+import { UNITS, iconBtnStyle, uid } from '../lib/constants';
 import { AmountInput } from './AmountInput';
 import { fuzzyFilter } from '../lib/search';
 import {
@@ -8,23 +8,6 @@ import {
   ProductSheet,
   type ProductSheetResult,
 } from './ProductSheet';
-
-/** Компактная иконка-кнопка (↑, ↓, ✕) — достаточно большая для пальца. */
-const iconBtnStyle: CSSProperties = {
-  width: 34,
-  height: 34,
-  padding: 0,
-  fontSize: 16,
-  lineHeight: 1,
-  flexShrink: 0,
-  border: '1px solid var(--border)',
-  borderRadius: 8,
-  background: 'var(--surface)',
-  color: 'var(--text-2)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-};
 
 interface Props {
   ingredients: Ingredient[];

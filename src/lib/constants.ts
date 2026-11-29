@@ -1,6 +1,27 @@
+import type { CSSProperties } from 'react';
 import type { Kbju, Unit } from '../types';
 
 export const UNITS: Unit[] = ['г', 'кг', 'мл', 'л', 'шт', 'банка', 'ст. л.', 'ч. л.', 'стакан'];
+
+/**
+ * Компактная иконка-кнопка (↑, ↓, ✕) — достаточно большая для пальца.
+ * Общая для редактора ингредиентов, шагов и шторки продукта.
+ */
+export const iconBtnStyle: CSSProperties = {
+  width: 34,
+  height: 34,
+  padding: 0,
+  fontSize: 16,
+  lineHeight: 1,
+  flexShrink: 0,
+  border: '1px solid var(--border)',
+  borderRadius: 8,
+  background: 'var(--surface)',
+  color: 'var(--text-2)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
 
 /**
  * Приводит единицу к актуальному набору. Старые названия («ст. ложка»,

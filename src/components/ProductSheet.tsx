@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Product } from '../types';
+import { iconBtnStyle } from '../lib/constants';
 
 /** Поля формы продукта как строки (как вводятся в инпуты). */
 export interface ProductDraft {
@@ -122,6 +123,7 @@ export function ProductSheet({
     >
       <div
         className={`sheet${closing ? ' sheet-closing' : ''}`}
+        style={{ position: 'relative' }}
         onClick={(e) => e.stopPropagation()}
         onAnimationEnd={() => {
           if (closing) {
@@ -130,6 +132,23 @@ export function ProductSheet({
           }
         }}
       >
+        {onDelete && (
+          <button
+            onClick={onDelete}
+            title="Удалить продукт"
+            aria-label="Удалить продукт"
+            style={{
+              ...iconBtnStyle,
+              position: 'absolute',
+              top: 20,
+              right: 20,
+              color: 'var(--danger)',
+              borderColor: 'var(--danger)',
+            }}
+          >
+            ✕
+          </button>
+        )}
         <div className="sheet-title">{title}</div>
         <div style={{ padding: '0 16px 8px', maxHeight: '78vh', overflowY: 'auto' }}>
           <div className="field">
@@ -174,16 +193,6 @@ export function ProductSheet({
               Отмена
             </button>
           </div>
-
-          {onDelete && (
-            <button
-              className="btn btn-block btn-danger"
-              style={{ marginTop: 10 }}
-              onClick={onDelete}
-            >
-              Удалить продукт
-            </button>
-          )}
         </div>
       </div>
     </div>
