@@ -160,7 +160,9 @@ export function RecipeForm({ initial, user, defaultCategoryId, onSave, onCancel 
     <div style={{ paddingBottom: 20 }}>
       <div className="topbar">
         <BackButton onClick={onCancel} />
-        <h1 style={{ fontSize: 17 }}>{initial ? 'Редактировать' : 'Новый рецепт'}</h1>
+        <h1 style={{ flex: 1, textAlign: 'left', margin: 0, fontSize: 17 }}>
+          {initial ? 'Редактировать' : 'Новый рецепт'}
+        </h1>
         {/* Кнопка всегда в DOM, чтобы заголовок не смещался, когда изменений нет
             (visibility: hidden сохраняет занимаемое место). */}
         <button

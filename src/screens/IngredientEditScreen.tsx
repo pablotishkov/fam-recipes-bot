@@ -57,7 +57,7 @@ export function IngredientEditScreen({
     <div style={{ paddingBottom: 20 }}>
       <div className="topbar">
         <BackButton onClick={leave} />
-        <h1 style={{ fontSize: 17 }}>Ингредиенты</h1>
+        <h1 style={{ flex: 1, textAlign: 'left', margin: 0, fontSize: 17 }}>Ингредиенты</h1>
         {/* Кнопка всегда в DOM, чтобы заголовок не смещался, когда изменений нет
             (visibility: hidden сохраняет занимаемое место). */}
         <button
