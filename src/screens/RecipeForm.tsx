@@ -3,6 +3,7 @@ import type { Ingredient, Recipe, RecipeStep, SessionUser } from '../types';
 import { addProduct, getCategories, getProducts } from '../lib/store';
 import { uid } from '../lib/constants';
 import { cleanInt } from '../lib/numbers';
+import { ingredientsEqual, stepsEqual } from '../lib/compare';
 import { formatAmount, sumKbju } from '../lib/nutrition';
 import { uploadRecipePhoto } from '../lib/photos';
 import { KbjuBar } from '../components/KbjuBar';
@@ -22,6 +23,33 @@ interface Props {
   onCancel: () => void;
 }
 
+interface RecipeScalars {
+  title: string;
+  description: string;
+  cookTimeMinutes?: number;
+  servings?: number;
+  photoUrl?: string;
+  categoryId?: string;
+}
+
+/** Нормализованный слепок скалярных полей рецепта (без id/служебных полей,
+ *  без ингредиентов/шагов — те сравниваются отдельно, по идентичности строк). */
+function scalarContentOf(r: RecipeScalars): string {
+  return JSON.stringify({
+    title: r.title.trim(),
+    description: r.description.trim(),
+    cookTimeMinutes: r.cookTimeMinutes,
+    servings: r.servings,
+    photoUrl: r.photoUrl,
+    categoryId: r.categoryId,
+  });
+}
+
+/** Пустой ингредиент, который по умолчанию присутствует в новом рецепте. */
+function emptyIngredient(): Ingredient {
+  return { id: uid(), productId: '', productName: '', amount: 0, unit: 'г' };
+}
+
 export function RecipeForm({ initial, user, defaultCategoryId, onSave, onCancel }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
@@ -35,12 +63,55 @@ export function RecipeForm({ initial, user, defaultCategoryId, onSave, onCancel 
   const [categoryId, setCategoryId] = useState<string>(
     initial?.categoryId ?? defaultCategoryId ?? '',
   );
+  // Для нового рецепта сразу держим один пустой ингредиент — «базовый» блок:
+  // он показывается на экране ингредиентов без лишнего нажатия. В рецепт
+  // попадает только заполненное: пустые строки убираются при выходе с экрана
+  // ингредиентов и изменением не считаются.
   const [ingredients, setIngredients] = useState<Ingredient[]>(
-    initial?.ingredients ?? [],
+    () => initial?.ingredients ?? [emptyIngredient()],
   );
   const [steps, setSteps] = useState<RecipeStep[]>(initial?.steps ?? []);
   // Открыт ли отдельный экран редактирования ингредиентов.
   const [showIngredients, setShowIngredients] = useState(false);
+
+  // Есть ли реальные изменения — управляет видимостью кнопки «Сохранить».
+  // Шаги сравниваются по идентичности (включая пустые): добавленный шаг — уже
+  // изменение (шаги редактируются инлайн, без отдельного экрана). Ингредиенты
+  // сравниваются по заполненным: пустые строки убираются при выходе с экрана
+  // ингредиентов и изменением не считаются.
+  const dirty = useMemo(() => {
+    if (initial) {
+      const scalars: RecipeScalars = {
+        title,
+        description,
+        cookTimeMinutes: cookTime ? Math.max(0, parseInt(cookTime, 10)) : undefined,
+        servings: servings ? Math.max(1, parseInt(servings, 10)) : undefined,
+        photoUrl,
+        categoryId: categoryId || undefined,
+      };
+      return (
+        scalarContentOf(scalars) !== scalarContentOf(initial) ||
+        !ingredientsEqual(
+          ingredients.filter((i) => i.productName.trim()),
+          initial.ingredients.filter((i) => i.productName.trim()),
+        ) ||
+        !stepsEqual(steps, initial.steps ?? [])
+      );
+    }
+    return (
+      title.trim() !== '' ||
+      description.trim() !== '' ||
+      cookTime !== '' ||
+      servings !== '' ||
+      photoUrl != null ||
+      categoryId !== (defaultCategoryId ?? '') ||
+      ingredients.some((i) => i.productName.trim()) ||
+      !stepsEqual(steps, [])
+    );
+  }, [
+    initial, title, description, cookTime, servings, photoUrl, categoryId,
+    ingredients, steps, defaultCategoryId,
+  ]);
 
   const products = getProducts();
   const categories = getCategories();
@@ -90,7 +161,13 @@ export function RecipeForm({ initial, user, defaultCategoryId, onSave, onCancel 
       <div className="topbar">
         <BackButton onClick={onCancel} />
         <h1 style={{ fontSize: 17 }}>{initial ? 'Редактировать' : 'Новый рецепт'}</h1>
-        <button className="btn btn-sm btn-primary" onClick={handleSave}>
+        {/* Кнопка всегда в DOM, чтобы заголовок не смещался, когда изменений нет
+            (visibility: hidden сохраняет занимаемое место). */}
+        <button
+          className="btn btn-sm btn-primary"
+          onClick={handleSave}
+          style={{ visibility: dirty ? 'visible' : 'hidden' }}
+        >
           Сохранить
         </button>
       </div>

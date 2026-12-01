@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useMemo, useRef } from 'react';
 import type { Ingredient, Product } from '../types';
 import { IngredientEditor } from '../components/IngredientEditor';
 import { BackButton } from '../components/BackButton';
+import { ingredientsEqual } from '../lib/compare';
 import { uid } from '../lib/constants';
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
  * Отдельный экран редактирования ингредиентов рецепта. Вызывается из формы
  * рецепта по кнопке «Добавить/Редактировать ингредиенты», чтобы список
  * ингредиентов не раздувал экран создания/редактирования.
+ * Пустой «базовый» блок для нового рецепта поставляет RecipeForm — здесь он
+ * уже есть в `ingredients`.
  */
 export function IngredientEditScreen({
   ingredients,
@@ -25,23 +28,43 @@ export function IngredientEditScreen({
   onAddProduct,
   onBack,
 }: Props) {
-  // При первом заходе на экран с пустым списком сразу подкладываем первый
-  // (пустой) ингредиент — чтобы не требовалось лишний раз жать «Добавить
-  // ингредиент», а сразу заполнять блок.
-  useEffect(() => {
-    if (ingredients.length === 0) {
-      onChange([{ id: uid(), productId: '', productName: '', amount: 0, unit: 'г' }]);
-    }
-    // Пустые зависимости: подкладываем пустой ингредиент только при монтировании
-    // экрана (каждый заход со стороны формы рецепта), не при дальнейших правках.
-  }, []);
+  // Снимок ингредиентов на момент входа на экран — база для определения
+  // «внесены ли изменения». Не обновляется при последующих правках.
+  const initialRef = useRef(ingredients);
+
+  // Есть ли изменения (управляет видимостью «Готово»). Сравнение по
+  // идентичности строк (включая пустые): добавленная по кнопке пустая строка —
+  // уже изменение, а «базовый» пустой блок (источник `ingredients` на входе)
+  // изменением не считается.
+  const dirty = useMemo(
+    () => !ingredientsEqual(ingredients, initialRef.current),
+    [ingredients],
+  );
+
+  // Выход с экрана: убираем пустые, не заполненные строки. Оставляем один
+  // пустой «базовый» блок только если заполненных ингредиентов нет вовсе —
+  // чтобы не копились пустые добавленные строки (см. «добавил и не заполнил»).
+  function leave() {
+    const filled = ingredients.filter((i) => i.productName.trim());
+    const next = filled.length
+      ? filled
+      : [ingredients[0] ?? { id: uid(), productId: '', productName: '', amount: 0, unit: 'г' }];
+    onChange(next);
+    onBack();
+  }
 
   return (
     <div style={{ paddingBottom: 20 }}>
       <div className="topbar">
-        <BackButton onClick={onBack} />
+        <BackButton onClick={leave} />
         <h1 style={{ fontSize: 17 }}>Ингредиенты</h1>
-        <button className="btn btn-sm btn-primary" onClick={onBack}>
+        {/* Кнопка всегда в DOM, чтобы заголовок не смещался, когда изменений нет
+            (visibility: hidden сохраняет занимаемое место). */}
+        <button
+          className="btn btn-sm btn-primary"
+          onClick={leave}
+          style={{ visibility: dirty ? 'visible' : 'hidden' }}
+        >
           Готово
         </button>
       </div>
