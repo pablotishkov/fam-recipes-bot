@@ -25,7 +25,7 @@ type View =
   | { name: 'onboarding' }
   | { name: 'family-setup' }
   | { name: 'list' }
-  | { name: 'form'; recipeId?: string; from?: 'list' | 'view' }
+  | { name: 'form'; recipeId?: string; from?: 'list' | 'view'; defaultCategoryId?: string }
   | { name: 'view'; recipeId: string }
   | { name: 'products' }
   | { name: 'family' }
@@ -473,6 +473,7 @@ export default function App() {
       <RecipeForm
         initial={initial}
         user={user}
+        defaultCategoryId={view.defaultCategoryId}
         onSave={handleSave}
         onCancel={
           view.from === 'view' && view.recipeId
@@ -566,9 +567,13 @@ export default function App() {
           }
         }}
         onAdd={() => {
+          // Новая категория рецепта берётся из активной чипсы: «Общие»
+          // ('none'/'all') → без категории, иначе id выбранной категории.
+          const presetCategory =
+            categoryFilter === 'none' || categoryFilter === 'all' ? '' : categoryFilter;
           setListQuery('');
           setCategoryFilter('none');
-          setView({ name: 'form', from: 'list' });
+          setView({ name: 'form', from: 'list', defaultCategoryId: presetCategory });
         }}
         onManageProducts={() => {
           setListQuery('');

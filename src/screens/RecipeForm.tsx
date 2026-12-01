@@ -15,11 +15,14 @@ import { IngredientEditScreen } from './IngredientEditScreen';
 interface Props {
   initial?: Recipe;
   user: SessionUser;
+  /** Категория, предзаполняемая при создании нового рецепта ('' = «Общие»).
+   *  Игнорируется при редактировании (initial задан). */
+  defaultCategoryId?: string;
   onSave: (recipe: Recipe) => void;
   onCancel: () => void;
 }
 
-export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
+export function RecipeForm({ initial, user, defaultCategoryId, onSave, onCancel }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [cookTime, setCookTime] = useState<string>(
@@ -29,7 +32,9 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
     initial?.servings != null ? String(initial.servings) : '',
   );
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(initial?.photoUrl);
-  const [categoryId, setCategoryId] = useState<string>(initial?.categoryId ?? '');
+  const [categoryId, setCategoryId] = useState<string>(
+    initial?.categoryId ?? defaultCategoryId ?? '',
+  );
   const [ingredients, setIngredients] = useState<Ingredient[]>(
     initial?.ingredients ?? [],
   );
