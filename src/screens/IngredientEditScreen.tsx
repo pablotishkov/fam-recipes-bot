@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import type { Ingredient, Product } from '../types';
 import { IngredientEditor } from '../components/IngredientEditor';
 import { BackButton } from '../components/BackButton';
+import { uid } from '../lib/constants';
 
 interface Props {
   ingredients: Ingredient[];
@@ -23,6 +25,17 @@ export function IngredientEditScreen({
   onAddProduct,
   onBack,
 }: Props) {
+  // При первом заходе на экран с пустым списком сразу подкладываем первый
+  // (пустой) ингредиент — чтобы не требовалось лишний раз жать «Добавить
+  // ингредиент», а сразу заполнять блок.
+  useEffect(() => {
+    if (ingredients.length === 0) {
+      onChange([{ id: uid(), productId: '', productName: '', amount: 0, unit: 'г' }]);
+    }
+    // Пустые зависимости: подкладываем пустой ингредиент только при монтировании
+    // экрана (каждый заход со стороны формы рецепта), не при дальнейших правках.
+  }, []);
+
   return (
     <div style={{ paddingBottom: 20 }}>
       <div className="topbar">
