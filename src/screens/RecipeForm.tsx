@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Ingredient, Recipe, RecipeStep, SessionUser } from '../types';
 import { addProduct, getCategories, getProducts } from '../lib/store';
 import { uid } from '../lib/constants';
+import { cleanInt } from '../lib/numbers';
 import { formatAmount, sumKbju } from '../lib/nutrition';
 import { uploadRecipePhoto } from '../lib/photos';
 import { KbjuBar } from '../components/KbjuBar';
@@ -182,7 +183,7 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
             className="input"
             inputMode="numeric"
             value={cookTime}
-            onChange={(e) => setCookTime(e.target.value.replace(/\D/g, ''))}
+            onChange={(e) => setCookTime(cleanInt(e.target.value))}
             placeholder="Например, 40"
           />
         </div>
@@ -196,7 +197,7 @@ export function RecipeForm({ initial, user, onSave, onCancel }: Props) {
             className="input"
             inputMode="numeric"
             value={servings}
-            onChange={(e) => setServings(e.target.value.replace(/\D/g, ''))}
+            onChange={(e) => setServings(cleanInt(e.target.value))}
             placeholder="Например, 4"
           />
         </div>

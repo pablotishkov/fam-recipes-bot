@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Ingredient, Product, Recipe } from '../types';
 import { ingredientGrams, rescaleIngredients, sumKbju } from '../lib/nutrition';
+import { cleanInt } from '../lib/numbers';
 import { KbjuBar } from '../components/KbjuBar';
 import { AmountInput } from '../components/AmountInput';
 import { BackButton } from '../components/BackButton';
@@ -197,7 +198,7 @@ export function RecipeView({ recipe, products, onEdit, onDelete, onBack }: Props
             inputMode="numeric"
             value={servingsStr}
             onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, '');
+              const v = cleanInt(e.target.value);
               setServingsStr(v);
               if (v) changeServings(Math.max(1, parseInt(v, 10)));
             }}

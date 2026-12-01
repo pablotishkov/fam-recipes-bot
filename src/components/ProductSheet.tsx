@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Product } from '../types';
 import { iconBtnStyle } from '../lib/constants';
+import { cleanDecimal } from '../lib/numbers';
 
 /** Поля формы продукта как строки (как вводятся в инпуты). */
 export interface ProductDraft {
@@ -166,13 +167,13 @@ export function ProductSheet({
           </div>
           <div className="ingredient-row" style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr' }}>
             <input className="input" placeholder="ккал" inputMode="decimal" value={draft.calories}
-              onChange={(e) => setDraft({ ...draft, calories: e.target.value })} />
+              onChange={(e) => setDraft({ ...draft, calories: cleanDecimal(e.target.value) })} />
             <input className="input" placeholder="белки" inputMode="decimal" value={draft.protein}
-              onChange={(e) => setDraft({ ...draft, protein: e.target.value })} />
+              onChange={(e) => setDraft({ ...draft, protein: cleanDecimal(e.target.value) })} />
             <input className="input" placeholder="жиры" inputMode="decimal" value={draft.fat}
-              onChange={(e) => setDraft({ ...draft, fat: e.target.value })} />
+              onChange={(e) => setDraft({ ...draft, fat: cleanDecimal(e.target.value) })} />
             <input className="input" placeholder="углев." inputMode="decimal" value={draft.carbs}
-              onChange={(e) => setDraft({ ...draft, carbs: e.target.value })} />
+              onChange={(e) => setDraft({ ...draft, carbs: cleanDecimal(e.target.value) })} />
           </div>
 
           <div className="muted" style={{ fontSize: 13, margin: '12px 0 6px' }}>
@@ -180,9 +181,9 @@ export function ProductSheet({
           </div>
           <div className="ingredient-row" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <input className="input" placeholder="г в 1 шт" inputMode="decimal" value={draft.gramsShp}
-              onChange={(e) => setDraft({ ...draft, gramsShp: e.target.value })} />
+              onChange={(e) => setDraft({ ...draft, gramsShp: cleanDecimal(e.target.value) })} />
             <input className="input" placeholder="г в 1 банке" inputMode="decimal" value={draft.gramsBank}
-              onChange={(e) => setDraft({ ...draft, gramsBank: e.target.value })} />
+              onChange={(e) => setDraft({ ...draft, gramsBank: cleanDecimal(e.target.value) })} />
           </div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
